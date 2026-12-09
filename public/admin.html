@@ -29,10 +29,10 @@
       <div class="row">
         <button class="btn warn" id="closeBtn">투표 마감</button>
         <button class="btn danger" id="resetBtn">전체 초기화</button>
-        <a class="btn" href="/qr" target="_blank" style="text-decoration:none;color:#222">QR 화면</a>
-        <button class="btn" id="logoutBtn">로그아웃</button>
+        <a class="btn plain" href="/qr" target="_blank">QR 화면</a>
+        <button class="btn plain" id="logoutBtn">로그아웃</button>
       </div>
-      <small style="color:#888">3초마다 자동 새로고침</small>
+      <small style="color:#8d8778">3초마다 자동 새로고침</small>
     </div>
     <div style="height:16px"></div>
     <div class="card">
@@ -75,7 +75,7 @@ async function refresh() {
     const pct = data.total ? Math.round(r.count / data.total * 100) : 0;
     const el = document.createElement('div');
     el.className = 'bar';
-    el.innerHTML = `<strong style="width:24px">${i + 1}</strong><img alt=""><div style="flex:1"><div class="lbl" style="font-weight:600;margin-bottom:3px"></div><div class="track"><div class="fill"></div></div></div><span class="num"></span>`;
+    el.innerHTML = `<span class="rank">${i + 1}</span><img alt=""><div style="flex:1"><div class="lbl"></div><div class="track"><div class="fill"></div></div></div><span class="num"></span>`;
     el.querySelector('img').src = r.image;
     el.querySelector('.lbl').textContent = r.label;
     el.querySelector('.fill').style.width = (r.count / max * 100) + '%';

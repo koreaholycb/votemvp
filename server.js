@@ -58,6 +58,7 @@ function readBody(req) {
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.ico': 'image/x-icon',
+  '.ttf': 'font/ttf', '.woff2': 'font/woff2',
 };
 
 function serveFile(res, file) {
@@ -65,7 +66,11 @@ function serveFile(res, file) {
   if (!resolved.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(resolved, (err, data) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('페이지를 찾을 수 없습니다'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(resolved).toLowerCase()] || 'application/octet-stream' });
+    const ext = path.extname(resolved).toLowerCase();
+    const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' };
+    // 폰트는 크고 바뀌지 않으니 휴대폰에 하루 동안 저장해 둡니다
+    if (ext === '.ttf' || ext === '.woff2') headers['Cache-Control'] = 'public, max-age=86400';
+    res.writeHead(200, headers);
     res.end(data);
   });
 }

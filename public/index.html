@@ -18,7 +18,7 @@
     <div class="msg" id="msg"></div>
   </div>
   <div class="card done" id="done" hidden>
-    <div class="big">🎉</div>
+    <div class="big">🏆</div>
     <h2>투표 완료!</h2>
     <p id="doneText"></p>
   </div>
@@ -79,7 +79,8 @@ $('submit').addEventListener('click', async () => {
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || '오류가 발생했습니다.');
     $('form').hidden = true; $('done').hidden = false;
-    $('doneText').textContent = `${name}님은 '${selected.label}'에 투표했습니다.`;
+    $('doneText').textContent = `${name}님은 `;
+    const b = document.createElement('b'); b.textContent = selected.label; $('doneText').append(b, '에 투표했어요.');
   } catch (e) {
     $('msg').className = 'msg err'; $('msg').textContent = e.message; update();
   }
