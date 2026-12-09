@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>투표 관리자</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>투표 관리자</h1>
+  <p class="sub" id="question"></p>
+
+  <div class="card" id="login">
+    <label class="field" for="pw">관리자 비밀번호</label>
+    <input type="password" id="pw" placeholder="비밀번호">
+    <div style="height:12px"></div>
+    <button class="primary" id="loginBtn">로그인</button>
+    <div class="msg err" id="loginMsg"></div>
+  </div>
+
+  <div id="panel" hidden>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong id="total">총 0표</strong>
+        <span class="badge open" id="status">진행 중</span>
+      </div>
+      <div id="bars"></div>
+      <div class="row">
+        <button class="btn warn" id="closeBtn">투표 마감</button>
+        <button class="btn danger" id="resetBtn">전체 초기화</button>
+        <a class="btn" href="/qr" target="_blank" style="text-decoration:none;color:#222">QR 화면</a>
+        <button class="btn" id="logoutBtn">로그아웃</button>
+      </div>
+      <small style="color:#888">3초마다 자동 새로고침</small>
+    </div>
+    <div style="height:16px"></div>
+    <div class="card">
+      <strong>투표자 목록</strong>
+      <table>
+        <thead><tr><th>#</th><th>이름</th><th>선택</th><th>시간</th><th></th></tr></thead>
+        <tbody id="list"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let data = null, timer = null;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== '/api/admin/login') { showLogin(); throw new Error('login'); }
+  if (!r.ok) throw new Error(d.error || '오류');
+  return d;
+}
+
+function showLogin() { clearInterval(timer); $('panel').hidden = true; $('login').hidden = false; }
+function showPanel() { $('login').hidden = true; $('panel').hidden = false; refresh(); clearInterval(timer); timer = setInterval(refresh, 3000); }
+
+async function refresh() {
+  try { data = await api('/api/admin/results'); } catch (_) { return; }
+  $('question').textContent = data.question;
+  $('total').textContent = `총 ${data.total}표`;
+  $('status').textContent = data.closed ? '마감됨' : '진행 중';
+  $('status').className = 'badge ' + (data.closed ? 'closed' : 'open');
+  $('closeBtn').textContent = data.closed ? '투표 다시 열기' : '투표 마감';
+  $('closeBtn').className = 'btn ' + (data.closed ? 'go' : 'warn');
+  const max = Math.max(1, ...data.results.map((r) => r.count));
+  const labels = {};
+  $('bars').innerHTML = '';
+  data.results.forEach((r, i) => {
+    labels[r.id] = r.label;
+    const pct = data.total ? Math.round(r.count / data.total * 100) : 0;
+    const el = document.createElement('div');
+    el.className = 'bar';
+    el.innerHTML = `<strong style="width:24px">${i + 1}</strong><img alt=""><div style="flex:1"><div class="lbl" style="font-weight:600;margin-bottom:3px"></div><div class="track"><div class="fill"></div></div></div><span class="num"></span>`;
+    el.querySelector('img').src = r.image;
+    el.querySelector('.lbl').textContent = r.label;
+    el.querySelector('.fill').style.width = (r.count / max * 100) + '%';
+    el.querySelector('.num').textContent = `${r.count}표 (${pct}%)`;
+    $('bars').appendChild(el);
+  });
+  $('list').innerHTML = '';
+  data.votes.slice().reverse().forEach((v, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td></td><td></td><td></td><td></td><td><button class="del">삭제</button></td>';
+    tr.cells[0].textContent = data.votes.length - i;
+    tr.cells[1].textContent = v.name;
+    tr.cells[2].textContent = labels[v.option] || v.option;
+    tr.cells[3].textContent = new Date(v.time).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    tr.querySelector('.del').addEventListener('click', async () => {
+      if (!confirm(`${v.name}님의 투표를 삭제할까요?`)) return;
+      await api('/api/admin/delete', { id: v.id }); refresh();
+    });
+    $('list').appendChild(tr);
+  });
+}
+
+async function login() {
+  try { await api('/api/admin/login', { password: $('pw').value }); $('loginMsg').textContent = ''; showPanel(); }
+  catch (e) { $('loginMsg').textContent = e.message; }
+}
+$('loginBtn').addEventListener('click', login);
+$('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
+$('closeBtn').addEventListener('click', async () => {
+  const closing = !data.closed;
+  if (!confirm(closing ? '투표를 마감할까요?' : '투표를 다시 열까요?')) return;
+  await api('/api/admin/close', { closed: closing }); refresh();
+});
+$('resetBtn').addEventListener('click', async () => {
+  if (!confirm('모든 투표 기록을 지울까요? 되돌릴 수 없습니다.')) return;
+  await api('/api/admin/reset', {}); refresh();
+});
+$('logoutBtn').addEventListener('click', async () => { await api('/api/admin/logout', {}); showLogin(); });
+
+fetch('/api/admin/results').then((r) => r.ok ? showPanel() : showLogin());
+</script>
+</body>
+</html>
