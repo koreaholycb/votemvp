@@ -4,22 +4,22 @@
   "options": [
     {
       "id": "1",
-      "label": "1팀 · 미혼 앤 기혼",
+      "label": "1팀 · 소개하겠어",
       "image": "/images/team1.webp"
     },
     {
       "id": "2",
-      "label": "2팀 · 너는 누구니?",
+      "label": "2팀 · 저희 팀은 정상입니다. 아마도",
       "image": "/images/team2.webp"
     },
     {
       "id": "3",
-      "label": "3팀 · 소개하겠어",
+      "label": "3팀 · 미혼 앤 기혼",
       "image": "/images/team3.webp"
     },
     {
       "id": "4",
-      "label": "4팀 · 저희 팀은 정상입니다. 아마도",
+      "label": "4팀 · 너는 누구니?",
       "image": "/images/team4.webp"
     }
   ]
