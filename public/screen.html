@@ -56,17 +56,17 @@
   @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   .win .badge1 { display: inline-block; font-size: clamp(26px, 5vh, 66px); font-weight: 700; color: var(--ink); padding: .4vh 2.4vw; border-radius: 99px; margin-bottom: 1.6vh;
     background: linear-gradient(160deg, #fff4cc 0%, #f3c969 40%, #c9922f 100%); border: 2px solid #fff1c4; box-shadow: 0 0 40px rgba(243,201,105,.8); }
-  .win img { display: block; height: 40vh; aspect-ratio: 16/9; object-fit: cover; border-radius: 16px; border: 4px solid var(--gold-mid); margin: 0 auto;
+  .win img { display: block; height: 37vh; aspect-ratio: 16/9; object-fit: cover; border-radius: 16px; border: 4px solid var(--gold-mid); margin: 0 auto;
     box-shadow: 0 0 0 8px rgba(7,20,40,.7), 0 0 0 10px rgba(243,201,105,.7), 0 0 90px rgba(243,201,105,.75); }
   .winners.multi .win img { height: 30vh; }
   .win .wn { margin-top: 2vh; font-size: clamp(26px, 4.6vh, 64px); font-weight: 700; color: var(--gold-mid); text-shadow: 0 0 22px rgba(243,201,105,.6); word-break: keep-all; }
   .win .wc { font-size: clamp(22px, 3.8vh, 52px); font-weight: 700; }
   .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vw; width: min(94vw, 170vh); }
-  .rrow { display: flex; align-items: center; gap: .8vw; background: rgba(255,250,240,.95); color: var(--ink); border: 1.5px solid var(--gold); border-radius: 14px; padding: 1vh .8vw;
-    animation: pop .7s both; }
-  .rrow img { height: 7vh; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; border: 1.5px solid var(--gold-mid); flex: none; }
-  .rrow .rl { flex: 1; font-size: clamp(13px, 2vh, 26px); font-weight: 700; line-height: 1.25; word-break: keep-all; }
-  .rrow .rc { font-size: clamp(18px, 3.2vh, 44px); font-weight: 800; color: var(--red); white-space: nowrap; }
+  .rrow { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "img rc" "rl rl"; align-items: center; gap: .8vh .8vw;
+    background: rgba(255,250,240,.95); color: var(--ink); border: 1.5px solid var(--gold); border-radius: 14px; padding: 1.2vh 1vw; animation: pop .7s both; }
+  .rrow img { grid-area: img; height: 6.5vh; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; border: 1.5px solid var(--gold-mid); }
+  .rrow .rl { grid-area: rl; text-align: center; font-size: clamp(13px, 2.1vh, 26px); font-weight: 700; line-height: 1.25; word-break: keep-all; }
+  .rrow .rc { grid-area: rc; text-align: center; font-size: clamp(18px, 3.4vh, 46px); font-weight: 800; color: var(--red); white-space: nowrap; }
   .rrow.top { background: linear-gradient(180deg, #fff0bf, #f3c969); }
 
   /* 투표 중 오른쪽 아래 작은 QR (늦게 온 사람용) */
@@ -77,6 +77,11 @@
   #qr2 img, #qr2 canvas { width: 11.5vh !important; height: auto !important; display: block; }
   .mini p { margin: .8vh 0 0; font-size: clamp(11px, 1.6vh, 20px); line-height: 1.3; text-align: center; color: var(--gold-hi); word-break: keep-all; }
   .net { position: fixed; bottom: 10px; right: 14px; z-index: 5; color: #ffb3b8; font-size: 14px; }
+  /* 4:3처럼 폭이 좁은 화면: 1등 사진을 조금 줄여 한 화면에 들어오게 */
+  @media (max-aspect-ratio: 3/2) {
+    .win img { height: 34vh; }
+    .winners.multi .win img { height: 26vh; }
+  }
   @media (prefers-reduced-motion: reduce) { .reveal::before, .win, .rrow { animation: none; } }
 </style>
 </head>
