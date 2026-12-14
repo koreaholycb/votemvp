@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>투표 큰 화면</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  .scr { position: relative; z-index: 1; height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 3.5vh 3vw 3vh; color: #fff; }
+  .scr h1 { font-size: clamp(30px, 5.2vh, 72px); margin: 0; }
+  .scr .say { font-size: clamp(18px, 3vh, 40px); color: var(--soft); margin: 1.2vh 0 0; text-align: center; word-break: keep-all; }
+  .scr .say b { color: var(--gold-mid); }
+  [data-phase] { display: none; }
+  body.lobby [data-phase~="lobby"], body.voting [data-phase~="voting"], body.closed [data-phase~="closed"], body.revealed [data-phase~="revealed"] { display: flex; }
+  body.lobby p[data-phase~="lobby"], body.voting p[data-phase~="voting"], body.closed p[data-phase~="closed"] { display: block; }
+
+  /* 대기: QR */
+  .lobby-box { flex: 1; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
+  #qr { background: #fff; padding: 2.2vh; border-radius: 18px; border: 3px solid var(--gold-mid);
+    box-shadow: 0 0 0 7px rgba(7,20,40,.7), 0 0 0 9px rgba(243,201,105,.6), 0 0 60px rgba(243,201,105,.45), 0 18px 44px rgba(0,0,0,.6); }
+  #qr img, #qr canvas { width: min(46vh, 70vw) !important; height: auto !important; display: block; }
+  .url { margin-top: 2.6vh; font-size: clamp(16px, 2.4vh, 32px); color: var(--gold-hi); letter-spacing: .02em; }
+  .count { margin-top: 1.6vh; font-size: clamp(20px, 3.4vh, 46px); font-weight: 700; }
+  .count b { color: var(--gold-mid); font-size: 1.3em; }
+
+  /* 투표 중 · 마감: 4분할 */
+  .quad-wrap { flex: 1; width: 100%; align-items: center; justify-content: center; min-height: 0; position: relative; }
+  .quad { display: grid; grid-template-columns: repeat(2, min(46vw, 60vh)); gap: 2.4vh 2vw; }
+  .tile { border-radius: 16px; overflow: hidden; background: var(--cream); border: 2px solid var(--gold-mid);
+    box-shadow: 0 0 0 5px rgba(7,20,40,.6), 0 0 0 6.5px rgba(243,201,105,.45), 0 14px 34px rgba(0,0,0,.5); transition: opacity .6s, filter .6s; }
+  .tile img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+  .tile .nm { padding: 1vh 1vw; text-align: center; color: var(--ink); font-weight: 700; font-size: clamp(16px, 2.7vh, 36px); word-break: keep-all; }
+  body.closed .tile { opacity: .45; filter: grayscale(.5); }
+  .banner { position: absolute; inset: 0; align-items: center; justify-content: center; }
+  .banner > div { background: linear-gradient(180deg, #10294a, #081830); border: 3px solid var(--gold-mid); border-radius: 22px; padding: 3vh 5vw; text-align: center;
+    box-shadow: 0 0 0 8px rgba(7,20,40,.7), 0 0 80px rgba(243,201,105,.5), 0 20px 50px rgba(0,0,0,.6); }
+  .banner .t { font-size: clamp(36px, 8vh, 110px); font-weight: 700; color: var(--gold-mid); text-shadow: 0 0 24px rgba(243,201,105,.6); }
+  .banner .s { font-size: clamp(18px, 3.2vh, 44px); color: #fff; margin-top: 1vh; }
+
+  /* 결과 공개 */
+  .reveal { flex: 1; width: 100%; flex-direction: column; align-items: center; justify-content: center; min-height: 0; gap: 2.6vh; position: relative; }
+  .reveal::before { content: ''; position: absolute; inset: -20% 0 0; pointer-events: none; z-index: 0;
+    background:
+      linear-gradient(#f3c969,#f3c969) 6% 4%/9px 16px no-repeat,linear-gradient(#fff1c4,#fff1c4) 18% 22%/8px 13px no-repeat,
+      linear-gradient(#e24a54,#e24a54) 31% 9%/9px 15px no-repeat,linear-gradient(#f3c969,#f3c969) 44% 30%/8px 16px no-repeat,
+      linear-gradient(#5ad1a0,#5ad1a0) 57% 6%/9px 13px no-repeat,linear-gradient(#fff1c4,#fff1c4) 69% 26%/8px 15px no-repeat,
+      linear-gradient(#f3c969,#f3c969) 82% 12%/9px 16px no-repeat,linear-gradient(#e24a54,#e24a54) 94% 33%/8px 13px no-repeat,
+      linear-gradient(#f3c969,#f3c969) 12% 48%/8px 15px no-repeat,linear-gradient(#5ad1a0,#5ad1a0) 38% 55%/9px 13px no-repeat,
+      linear-gradient(#fff1c4,#fff1c4) 63% 50%/8px 16px no-repeat,linear-gradient(#f3c969,#f3c969) 88% 58%/9px 15px no-repeat;
+    animation: confetti 6s linear infinite; }
+  @keyframes confetti { from { transform: translateY(-12%); } to { transform: translateY(30%); } }
+  .reveal > * { position: relative; z-index: 1; }
+  .winners { display: flex; gap: 3vw; justify-content: center; }
+  .win { text-align: center; animation: pop .9s cubic-bezier(.2,1.4,.4,1) both; }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .win .badge1 { display: inline-block; font-size: clamp(26px, 5vh, 66px); font-weight: 700; color: var(--ink); padding: .4vh 2.4vw; border-radius: 99px; margin-bottom: 1.6vh;
+    background: linear-gradient(160deg, #fff4cc 0%, #f3c969 40%, #c9922f 100%); border: 2px solid #fff1c4; box-shadow: 0 0 40px rgba(243,201,105,.8); }
+  .win img { display: block; height: 40vh; aspect-ratio: 16/9; object-fit: cover; border-radius: 16px; border: 4px solid var(--gold-mid); margin: 0 auto;
+    box-shadow: 0 0 0 8px rgba(7,20,40,.7), 0 0 0 10px rgba(243,201,105,.7), 0 0 90px rgba(243,201,105,.75); }
+  .winners.multi .win img { height: 30vh; }
+  .win .wn { margin-top: 2vh; font-size: clamp(26px, 4.6vh, 64px); font-weight: 700; color: var(--gold-mid); text-shadow: 0 0 22px rgba(243,201,105,.6); word-break: keep-all; }
+  .win .wc { font-size: clamp(22px, 3.8vh, 52px); font-weight: 700; }
+  .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vw; width: min(94vw, 170vh); }
+  .rrow { display: flex; align-items: center; gap: .8vw; background: rgba(255,250,240,.95); color: var(--ink); border: 1.5px solid var(--gold); border-radius: 14px; padding: 1vh .8vw;
+    animation: pop .7s both; }
+  .rrow img { height: 7vh; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; border: 1.5px solid var(--gold-mid); flex: none; }
+  .rrow .rl { flex: 1; font-size: clamp(13px, 2vh, 26px); font-weight: 700; line-height: 1.25; word-break: keep-all; }
+  .rrow .rc { font-size: clamp(18px, 3.2vh, 44px); font-weight: 800; color: var(--red); white-space: nowrap; }
+  .rrow.top { background: linear-gradient(180deg, #fff0bf, #f3c969); }
+
+  .net { position: fixed; bottom: 10px; right: 14px; z-index: 5; color: #ffb3b8; font-size: 14px; }
+  @media (prefers-reduced-motion: reduce) { .reveal::before, .win, .rrow { animation: none; } }
+</style>
+</head>
+<body class="lobby">
+<div class="scr">
+  <h1 class="title">투표</h1>
+
+  <!-- 대기 -->
+  <p class="say" data-phase="lobby">휴대폰 카메라로 QR코드를 찍고, 이름을 입력해 입장해 주세요!</p>
+  <div class="lobby-box" data-phase="lobby">
+    <div id="qr"></div>
+    <div class="url" id="url"></div>
+    <div class="count">현재 <b id="joined">0</b>명 입장</div>
+  </div>
+
+  <!-- 투표 중 · 마감 -->
+  <p class="say" data-phase="voting">지금 <b>휴대폰에서 투표</b>해 주세요!</p>
+  <p class="say" data-phase="closed">투표가 마감되었습니다</p>
+  <div class="quad-wrap" data-phase="voting closed">
+    <div class="quad" id="quad"></div>
+    <div class="banner" data-phase="closed"><div><div class="t">투표 마감!</div><div class="s">곧 결과를 발표합니다</div></div></div>
+  </div>
+
+  <!-- 결과 공개 -->
+  <div class="reveal" data-phase="revealed">
+    <div class="winners" id="winners"></div>
+    <div class="board" id="board"></div>
+  </div>
+</div>
+<div class="net" id="net" hidden>연결 중…</div>
+<script src="/qrcode.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const joinUrl = location.origin + '/';
+$('url').textContent = joinUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
+if (window.QRCode) new QRCode($('qr'), { text: joinUrl, width: 512, height: 512, correctLevel: QRCode.CorrectLevel.M });
+
+let built = false, revealKey = '';
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+function buildQuad(options) {
+  if (built) return; built = true;
+  options.forEach((o) => {
+    const t = el('div', 'tile');
+    const img = el('img'); img.src = o.image; img.alt = o.label;
+    t.append(img, el('div', 'nm', o.label));
+    $('quad').appendChild(t);
+  });
+}
+
+function buildReveal(d) {
+  const key = JSON.stringify(d.results);
+  if (key === revealKey) return; revealKey = key;
+  const w = $('winners'), b = $('board');
+  w.innerHTML = ''; b.innerHTML = '';
+  const winners = d.results.filter((r) => d.winners.includes(r.id));
+  w.classList.toggle('multi', winners.length > 1);
+  if (!winners.length) w.appendChild(el('div', 'win', '')).append(el('div', 'wn', '투표가 없었어요'));
+  winners.forEach((r) => {
+    const c = el('div', 'win');
+    c.append(el('div', 'badge1', winners.length > 1 ? '🏆 공동 1등' : '🏆 1등'));
+    const img = el('img'); img.src = r.image; img.alt = r.label; c.appendChild(img);
+    c.append(el('div', 'wn', r.label), el('div', 'wc', `${r.count}표`));
+    w.appendChild(c);
+  });
+  d.results.forEach((r, i) => {
+    const row = el('div', 'rrow' + (d.winners.includes(r.id) ? ' top' : ''));
+    row.style.animationDelay = (0.5 + i * 0.12) + 's';
+    const img = el('img'); img.src = r.image; img.alt = '';
+    row.append(img, el('div', 'rl', r.label), el('div', 'rc', `${r.count}표`));
+    b.appendChild(row);
+  });
+}
+
+async function poll() {
+  try {
+    const d = await (await fetch('/api/screen', { cache: 'no-store' })).json();
+    $('net').hidden = true;
+    document.title = d.title;
+    document.querySelectorAll('.title').forEach((e) => { e.textContent = d.title; });
+    $('joined').textContent = d.joined;
+    buildQuad(d.options);
+    if (d.phase === 'revealed') buildReveal(d); else revealKey = '';
+    document.body.className = d.phase;
+  } catch (_) { $('net').hidden = false; }
+}
+poll();
+setInterval(poll, 1500);
+</script>
+</body>
+</html>

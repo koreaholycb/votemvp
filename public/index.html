@@ -2,50 +2,128 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>송년회 투표</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>투표</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div class="wrap">
-  <h1 id="title">송년회 투표</h1>
-  <p class="sub" id="question"></p>
-  <div class="card" id="form">
-    <label class="field" for="name">이름</label>
-    <input type="text" id="name" maxlength="30" placeholder="이름을 입력하세요" autocomplete="name">
-    <div class="grid" id="options"></div>
-    <button class="primary" id="submit" disabled>투표하기</button>
-    <div class="msg" id="msg"></div>
-  </div>
-  <div class="card done" id="done" hidden>
-    <div class="big">🏆</div>
-    <h2>투표 완료!</h2>
-    <p id="doneText"></p>
-  </div>
-  <div class="card done" id="closed" hidden>
-    <div class="big">🔒</div>
-    <h2>투표가 마감되었습니다</h2>
-    <p>참여해 주셔서 감사합니다.</p>
-  </div>
+  <h1 class="title">투표</h1>
+
+  <!-- 1. 입장 -->
+  <section id="join" hidden>
+    <p class="sub">이름을 입력하고 입장해 주세요</p>
+    <div class="card">
+      <label class="field" for="name">이름</label>
+      <input type="text" id="name" maxlength="20" placeholder="전체 이름 (예: 홍길동)" autocomplete="off">
+      <div style="height:14px"></div>
+      <button class="primary" id="joinBtn">입장하기</button>
+      <div class="msg err" id="joinMsg"></div>
+    </div>
+  </section>
+
+  <!-- 2. 대기 -->
+  <section id="wait" hidden>
+    <p class="sub">투표가 시작되면 화면이 자동으로 바뀌어요</p>
+    <div class="card done">
+      <div class="big">🎟️</div>
+      <h2><span class="me"></span>님, 입장 완료!</h2>
+      <p>화면을 켜 둔 채로 잠시 기다려 주세요.</p>
+      <div class="dots"><i></i><i></i><i></i></div>
+    </div>
+    <button class="linkbtn" id="renameBtn" type="button">이름 바꾸기</button>
+  </section>
+
+  <!-- 3. 투표 -->
+  <section id="vote" hidden>
+    <p class="sub" id="question"></p>
+    <div class="card">
+      <p class="who"><span class="me"></span>님의 한 표</p>
+      <div class="grid" id="options"></div>
+      <button class="primary" id="submit" disabled>투표하기</button>
+      <div class="msg" id="msg"></div>
+    </div>
+  </section>
+
+  <!-- 4. 투표 완료 -->
+  <section id="done" hidden>
+    <p class="sub">투표해 주셔서 감사합니다</p>
+    <div class="card done">
+      <div class="big">🏆</div>
+      <h2>투표 완료!</h2>
+      <p id="doneText"></p>
+      <p class="small">결과는 마감 후 큰 화면에서 발표돼요.</p>
+    </div>
+  </section>
+
+  <!-- 5. 마감 · 결과 발표 -->
+  <section id="closed" hidden>
+    <p class="sub">참여해 주셔서 감사합니다</p>
+    <div class="card done">
+      <div class="big" id="closedIcon">🔒</div>
+      <h2 id="closedTitle">투표가 마감되었습니다</h2>
+      <p id="closedText">결과는 큰 화면에서 발표돼요.</p>
+    </div>
+  </section>
+
+  <p class="msg err" id="netMsg" hidden>서버와 연결이 끊겼어요. 잠시 후 자동으로 다시 연결돼요.</p>
 </div>
 <div class="lightbox" id="lightbox"><img alt="확대 사진"></div>
 <script>
 const $ = (id) => document.getElementById(id);
-let selected = null;
+const KEY = 'vote-token';
+let token = localStorage.getItem(KEY);
+let st = null, selected = null, renaming = false, optionsBuilt = false, sending = false;
 
-function update() {
-  $('submit').disabled = !(selected && $('name').value.trim());
+function show(id) {
+  ['join', 'wait', 'vote', 'done', 'closed'].forEach((s) => { $(s).hidden = s !== id; });
 }
 
-async function load() {
-  const r = await fetch('/api/poll');
-  const poll = await r.json();
-  document.title = poll.title;
-  $('title').textContent = poll.title;
-  $('question').textContent = poll.question;
-  if (poll.closed) { $('form').hidden = true; $('closed').hidden = false; return; }
+async function poll() {
+  try {
+    const r = await fetch('/api/state' + (token ? '?token=' + encodeURIComponent(token) : ''), { cache: 'no-store' });
+    st = await r.json();
+    $('netMsg').hidden = true;
+    render();
+  } catch (_) { $('netMsg').hidden = false; }
+}
+
+function render() {
+  document.title = st.title;
+  document.querySelectorAll('.title').forEach((e) => { e.textContent = st.title; });
+  if (token && !st.me) { token = null; localStorage.removeItem(KEY); } // 관리자가 전체 초기화한 경우
+  document.querySelectorAll('.me').forEach((e) => { e.textContent = st.me ? st.me.name : ''; });
+
+  if (!st.me || renaming) return show('join');
+  const label = (id) => (st.options.find((o) => o.id === id) || {}).label || '';
+
+  if (st.phase === 'lobby') return show('wait');
+  if (st.phase === 'voting') {
+    if (st.me.voted) { setDone(label(st.me.option)); return show('done'); }
+    buildOptions(); $('question').textContent = st.question;
+    return show('vote');
+  }
+  // closed · revealed
+  const rev = st.phase === 'revealed';
+  $('closedIcon').textContent = rev ? '🎉' : '🔒';
+  $('closedTitle').textContent = rev ? '결과가 발표됐어요!' : '투표가 마감되었습니다';
+  $('closedText').textContent = rev ? '큰 화면을 봐 주세요!' : '결과는 큰 화면에서 발표돼요.';
+  show('closed');
+}
+
+function setDone(lbl) {
+  $('doneText').textContent = `${st.me.name}님은 `;
+  const b = document.createElement('b'); b.textContent = lbl;
+  $('doneText').append(b, '에 투표했어요.');
+}
+
+function update() { $('submit').disabled = !selected || sending; }
+
+function buildOptions() {
+  if (optionsBuilt) return;
+  optionsBuilt = true;
   const box = $('options');
-  poll.options.forEach((o) => {
+  st.options.forEach((o) => {
     const el = document.createElement('div');
     el.className = 'opt';
     el.innerHTML = `<img alt=""><div class="lbl"></div><button class="zoom" type="button" aria-label="크게 보기">🔍</button>`;
@@ -65,28 +143,43 @@ async function load() {
   });
 }
 
-$('lightbox').addEventListener('click', () => $('lightbox').classList.remove('open'));
-$('name').addEventListener('input', update);
-
-$('submit').addEventListener('click', async () => {
+async function join() {
   const name = $('name').value.trim();
-  if (!name || !selected) return;
-  if (!confirm(`${name}님, '${selected.label}'에 투표할까요?\n투표 후에는 바꿀 수 없습니다.`)) return;
-  $('submit').disabled = true;
-  $('msg').className = 'msg'; $('msg').textContent = '제출 중...';
+  if (!name) { $('joinMsg').textContent = '이름을 입력해 주세요.'; return; }
+  $('joinBtn').disabled = true;
   try {
-    const r = await fetch('/api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, option: selected.id }) });
+    const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, token: renaming ? token : null }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || '오류가 발생했습니다.');
-    $('form').hidden = true; $('done').hidden = false;
-    $('doneText').textContent = `${name}님은 `;
-    const b = document.createElement('b'); b.textContent = selected.label; $('doneText').append(b, '에 투표했어요.');
-  } catch (e) {
-    $('msg').className = 'msg err'; $('msg').textContent = e.message; update();
-  }
+    token = d.token; localStorage.setItem(KEY, token);
+    renaming = false; $('joinMsg').textContent = '';
+    await poll();
+  } catch (e) { $('joinMsg').textContent = e.message; }
+  $('joinBtn').disabled = false;
+}
+
+$('joinBtn').addEventListener('click', join);
+$('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+$('renameBtn').addEventListener('click', () => { renaming = true; $('name').value = st.me.name; render(); $('name').focus(); });
+$('lightbox').addEventListener('click', () => $('lightbox').classList.remove('open'));
+
+$('submit').addEventListener('click', async () => {
+  if (!selected) return;
+  if (!confirm(`'${selected.label}'에 투표할까요?\n투표 후에는 바꿀 수 없습니다.`)) return;
+  sending = true; update();
+  $('msg').className = 'msg'; $('msg').textContent = '제출 중...';
+  try {
+    const r = await fetch('/api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, option: selected.id }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || '오류가 발생했습니다.');
+    $('msg').textContent = '';
+  } catch (e) { $('msg').className = 'msg err'; $('msg').textContent = e.message; }
+  sending = false; update();
+  poll();
 });
 
-load().catch(() => { $('msg').className = 'msg err'; $('msg').textContent = '서버에 연결할 수 없습니다. 새로고침해 주세요.'; });
+poll();
+setInterval(poll, 2000);
 </script>
 </body>
 </html>

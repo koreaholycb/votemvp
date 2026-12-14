@@ -149,3 +149,21 @@ td .del{background:none;border:0;color:#b3202a;cursor:pointer;font:inherit;font-
 
 @media(prefers-reduced-motion:reduce){body::before,body::after,html::before,html::after,h1,button.primary::after{animation:none}}
 [hidden]{display:none!important}
+
+/* ── 참가자 휴대폰: 입장·대기 ── */
+.who{margin:0 0 4px;font-weight:700;text-align:center;color:var(--gold-lo)}
+.done .small{margin-top:10px;font-size:14px;color:#8d8778}
+.dots{display:flex;justify-content:center;gap:8px;margin-top:18px}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--gold-mid);animation:dot 1.2s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1.15)}}
+.linkbtn{display:block;margin:16px auto 0;background:none;border:0;color:var(--soft);font:inherit;text-decoration:underline;cursor:pointer;opacity:.85}
+/* ── 관리자: 진행 단계 ── */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 12px}
+.steps span{text-align:center;padding:8px 4px;border-radius:10px;font-size:14px;font-weight:700;background:#efe7d3;color:#8d8778;border:1px solid transparent}
+.steps span.now{background:linear-gradient(180deg,#fff0bf,#f3c969);color:var(--ink);border-color:var(--gold-lo);box-shadow:0 0 12px rgba(243,201,105,.7)}
+.bigbtn{width:100%;padding:16px;font-size:20px;margin-bottom:6px}
+.hint{font-size:14px;color:#8d8778;margin:6px 0 0;text-align:center;word-break:keep-all}
+.names{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.names span{background:var(--soft);border:1px solid rgba(217,169,63,.5);border-radius:99px;padding:4px 10px;font-size:14px}
+@media(prefers-reduced-motion:reduce){.dots i{animation:none}}

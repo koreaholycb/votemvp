@@ -9,7 +9,7 @@
 <body>
 <div class="wrap">
   <h1>투표 관리자</h1>
-  <p class="sub" id="question"></p>
+  <p class="sub" id="ptitle"></p>
 
   <div class="card" id="login">
     <label class="field" for="pw">관리자 비밀번호</label>
@@ -20,21 +20,38 @@
   </div>
 
   <div id="panel" hidden>
+    <!-- 진행 -->
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <strong id="total">총 0표</strong>
-        <span class="badge open" id="status">진행 중</span>
+      <div class="steps" id="steps">
+        <span data-p="lobby">1 입장 대기</span><span data-p="voting">2 투표 중</span><span data-p="closed">3 마감</span><span data-p="revealed">4 결과 공개</span>
       </div>
-      <div id="bars"></div>
-      <div class="row">
-        <button class="btn warn" id="closeBtn">투표 마감</button>
-        <button class="btn danger" id="resetBtn">전체 초기화</button>
-        <a class="btn plain" href="/qr" target="_blank">QR 화면</a>
-        <button class="btn plain" id="logoutBtn">로그아웃</button>
+      <button class="primary bigbtn" id="mainBtn"></button>
+      <p class="hint" id="mainHint"></p>
+      <div class="row" id="subBtns"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+        <strong id="counts"></strong>
+        <a class="btn plain" href="/screen" target="_blank">큰 화면 열기 ↗</a>
       </div>
-      <small style="color:#8d8778">3초마다 자동 새로고침</small>
     </div>
     <div style="height:16px"></div>
+
+    <!-- 결과 (관리자만) -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>실시간 결과 <small style="color:#8d8778;font-weight:500">· 관리자만 보여요</small></strong>
+        <strong id="total"></strong>
+      </div>
+      <div id="bars"></div>
+    </div>
+    <div style="height:16px"></div>
+
+    <!-- 아직 투표 안 한 사람 -->
+    <div class="card" id="waitCard">
+      <strong id="waitTitle"></strong>
+      <div class="names" id="waitNames"></div>
+    </div>
+    <div style="height:16px"></div>
+
     <div class="card">
       <strong>투표자 목록</strong>
       <table>
@@ -42,14 +59,33 @@
         <tbody id="list"></tbody>
       </table>
     </div>
+    <div style="height:16px"></div>
+
+    <div class="card">
+      <strong>초기화 · 기타</strong>
+      <div class="row">
+        <button class="btn danger" id="resetVotes">투표 기록만 초기화</button>
+        <button class="btn danger" id="resetAll">입장자까지 전체 초기화</button>
+        <button class="btn plain" id="logoutBtn">로그아웃</button>
+      </div>
+      <p class="hint" style="text-align:left">투표 기록만 초기화: 입장한 사람은 그대로 두고 표만 지운 뒤 입장 대기로 돌아가요.<br>전체 초기화: 입장한 사람도 모두 지워져서 참가자가 이름을 다시 입력해야 해요.</p>
+    </div>
   </div>
 </div>
 <script>
 const $ = (id) => document.getElementById(id);
 let data = null, timer = null;
 
+// 단계별 큰 버튼과 보조 버튼
+const FLOW = {
+  lobby:    { main: ['▶ 투표 시작', 'voting', 'go'], hint: '누르면 참가자 휴대폰에 투표 화면이, 큰 화면에 4팀 썸네일이 나와요.', confirm: '투표를 시작할까요?', sub: [] },
+  voting:   { main: ['■ 투표 마감', 'closed', 'warn'], hint: '마감하면 더 이상 투표할 수 없어요. 결과는 아직 공개되지 않아요.', confirm: '투표를 마감할까요?', sub: [['입장 대기로 되돌리기', 'lobby']] },
+  closed:   { main: ['🏆 결과 공개', 'revealed', ''], hint: '누르면 큰 화면에 1등과 팀별 득표 수가 나와요. 휴대폰에는 나오지 않아요.', confirm: '큰 화면에 결과를 공개할까요?', sub: [['투표 다시 열기', 'voting']] },
+  revealed: { main: null, hint: '결과가 큰 화면에 공개되었어요.', sub: [['결과 다시 숨기기', 'closed']] },
+};
+
 async function api(path, body) {
-  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch(path, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 && path !== '/api/admin/login') { showLogin(); throw new Error('login'); }
   if (!r.ok) throw new Error(d.error || '오류');
@@ -57,16 +93,36 @@ async function api(path, body) {
 }
 
 function showLogin() { clearInterval(timer); $('panel').hidden = true; $('login').hidden = false; }
-function showPanel() { $('login').hidden = true; $('panel').hidden = false; refresh(); clearInterval(timer); timer = setInterval(refresh, 3000); }
+function showPanel() { $('login').hidden = true; $('panel').hidden = false; refresh(); clearInterval(timer); timer = setInterval(refresh, 2000); }
+
+async function setPhase(phase, msg) {
+  if (msg && !confirm(msg)) return;
+  await api('/api/admin/phase', { phase }); refresh();
+}
+
+function renderControls() {
+  const f = FLOW[data.phase];
+  document.querySelectorAll('#steps span').forEach((s) => s.classList.toggle('now', s.dataset.p === data.phase));
+  if (f.main) {
+    $('mainBtn').hidden = false;
+    $('mainBtn').textContent = f.main[0];
+    $('mainBtn').onclick = () => setPhase(f.main[1], f.confirm);
+  } else $('mainBtn').hidden = true;
+  $('mainHint').textContent = f.hint;
+  $('subBtns').innerHTML = '';
+  f.sub.forEach(([label, phase]) => {
+    const b = document.createElement('button'); b.className = 'btn plain'; b.textContent = label;
+    b.onclick = () => setPhase(phase, `'${label}' 할까요?`);
+    $('subBtns').appendChild(b);
+  });
+}
 
 async function refresh() {
   try { data = await api('/api/admin/results'); } catch (_) { return; }
-  $('question').textContent = data.question;
+  $('ptitle').textContent = data.title;
+  renderControls();
+  $('counts').textContent = `입장 ${data.joined}명 · 투표 ${data.total}명`;
   $('total').textContent = `총 ${data.total}표`;
-  $('status').textContent = data.closed ? '마감됨' : '진행 중';
-  $('status').className = 'badge ' + (data.closed ? 'closed' : 'open');
-  $('closeBtn').textContent = data.closed ? '투표 다시 열기' : '투표 마감';
-  $('closeBtn').className = 'btn ' + (data.closed ? 'go' : 'warn');
   const max = Math.max(1, ...data.results.map((r) => r.count));
   const labels = {};
   $('bars').innerHTML = '';
@@ -82,6 +138,9 @@ async function refresh() {
     el.querySelector('.num').textContent = `${r.count}표 (${pct}%)`;
     $('bars').appendChild(el);
   });
+  $('waitTitle').textContent = data.phase === 'lobby' ? `입장한 사람 ${data.waiting.length}명` : `입장했지만 아직 투표 안 한 사람 ${data.waiting.length}명`;
+  $('waitNames').innerHTML = '';
+  data.waiting.forEach((n) => { const s = document.createElement('span'); s.textContent = n; $('waitNames').appendChild(s); });
   $('list').innerHTML = '';
   data.votes.slice().reverse().forEach((v, i) => {
     const tr = document.createElement('tr');
@@ -91,7 +150,7 @@ async function refresh() {
     tr.cells[2].textContent = labels[v.option] || v.option;
     tr.cells[3].textContent = new Date(v.time).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
     tr.querySelector('.del').addEventListener('click', async () => {
-      if (!confirm(`${v.name}님의 투표를 삭제할까요?`)) return;
+      if (!confirm(`${v.name}님의 투표를 삭제할까요?\n삭제하면 그 사람은 다시 투표할 수 있어요.`)) return;
       await api('/api/admin/delete', { id: v.id }); refresh();
     });
     $('list').appendChild(tr);
@@ -104,18 +163,17 @@ async function login() {
 }
 $('loginBtn').addEventListener('click', login);
 $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
-$('closeBtn').addEventListener('click', async () => {
-  const closing = !data.closed;
-  if (!confirm(closing ? '투표를 마감할까요?' : '투표를 다시 열까요?')) return;
-  await api('/api/admin/close', { closed: closing }); refresh();
+$('resetVotes').addEventListener('click', async () => {
+  if (!confirm('모든 투표 기록을 지우고 입장 대기로 돌아갈까요?\n입장한 사람은 그대로 남아요.')) return;
+  await api('/api/admin/reset', { everyone: false }); refresh();
 });
-$('resetBtn').addEventListener('click', async () => {
-  if (!confirm('모든 투표 기록을 지울까요? 되돌릴 수 없습니다.')) return;
-  await api('/api/admin/reset', {}); refresh();
+$('resetAll').addEventListener('click', async () => {
+  if (!confirm('입장한 사람과 투표 기록을 모두 지울까요?\n참가자가 이름을 다시 입력해야 해요. 되돌릴 수 없습니다.')) return;
+  await api('/api/admin/reset', { everyone: true }); refresh();
 });
 $('logoutBtn').addEventListener('click', async () => { await api('/api/admin/logout', {}); showLogin(); });
 
-fetch('/api/admin/results').then((r) => r.ok ? showPanel() : showLogin());
+fetch('/api/admin/results', { cache: 'no-store' }).then((r) => r.ok ? showPanel() : showLogin());
 </script>
 </body>
 </html>
