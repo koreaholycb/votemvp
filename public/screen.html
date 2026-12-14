@@ -26,7 +26,7 @@
 
   /* 투표 중 · 마감: 4분할 */
   .quad-wrap { flex: 1; width: 100%; align-items: center; justify-content: center; min-height: 0; position: relative; }
-  .quad { display: grid; grid-template-columns: repeat(2, min(46vw, 60vh)); gap: 2.4vh 2vw; }
+  .quad { display: grid; grid-template-columns: repeat(2, min(46vw, 60vh, calc(48vw - 19vh))); gap: 2.4vh 2vw; }
   .tile { border-radius: 16px; overflow: hidden; background: var(--cream); border: 2px solid var(--gold-mid);
     box-shadow: 0 0 0 5px rgba(7,20,40,.6), 0 0 0 6.5px rgba(243,201,105,.45), 0 14px 34px rgba(0,0,0,.5); transition: opacity .6s, filter .6s; }
   .tile img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; }
@@ -69,6 +69,13 @@
   .rrow .rc { font-size: clamp(18px, 3.2vh, 44px); font-weight: 800; color: var(--red); white-space: nowrap; }
   .rrow.top { background: linear-gradient(180deg, #fff0bf, #f3c969); }
 
+  /* 투표 중 오른쪽 아래 작은 QR (늦게 온 사람용) */
+  .mini { position: fixed; right: 1.6vw; bottom: 2.4vh; z-index: 3; flex-direction: column; align-items: center; width: 15vh;
+    background: linear-gradient(180deg, #10294a, #081830); border: 2px solid var(--gold-mid); border-radius: 14px; padding: 1vh;
+    box-shadow: 0 0 0 4px rgba(7,20,40,.6), 0 0 24px rgba(243,201,105,.35), 0 10px 24px rgba(0,0,0,.5); }
+  #qr2 { background: #fff; padding: .8vh; border-radius: 8px; }
+  #qr2 img, #qr2 canvas { width: 11.5vh !important; height: auto !important; display: block; }
+  .mini p { margin: .8vh 0 0; font-size: clamp(11px, 1.6vh, 20px); line-height: 1.3; text-align: center; color: var(--gold-hi); word-break: keep-all; }
   .net { position: fixed; bottom: 10px; right: 14px; z-index: 5; color: #ffb3b8; font-size: 14px; }
   @media (prefers-reduced-motion: reduce) { .reveal::before, .win, .rrow { animation: none; } }
 </style>
@@ -99,13 +106,17 @@
     <div class="board" id="board"></div>
   </div>
 </div>
+<div class="mini" data-phase="voting"><div id="qr2"></div><p>늦게 오셨나요?<br>찍고 입장하세요</p></div>
 <div class="net" id="net" hidden>연결 중…</div>
 <script src="/qrcode.min.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const joinUrl = location.origin + '/';
 $('url').textContent = joinUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
-if (window.QRCode) new QRCode($('qr'), { text: joinUrl, width: 512, height: 512, correctLevel: QRCode.CorrectLevel.M });
+if (window.QRCode) {
+  new QRCode($('qr'), { text: joinUrl, width: 512, height: 512, correctLevel: QRCode.CorrectLevel.M });
+  new QRCode($('qr2'), { text: joinUrl, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M });
+}
 
 let built = false, revealKey = '';
 
