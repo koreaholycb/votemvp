@@ -15,7 +15,7 @@
 2. `poll.json`에서 제목, 질문, 보기 이름, 사진 경로를 고칩니다.
 
 ```json
-{ "id": "1", "label": "1번 사진", "image": "/images/1.jpg" }
+{ "id": "1", "label": "1팀 · 미혼 앤 기혼", "image": "/images/team1.webp" }
 ```
 
 GitHub 웹에서 파일을 고치고 저장(Commit)하면 Render가 자동으로 다시 배포합니다.

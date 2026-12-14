@@ -72,19 +72,19 @@ input[type=text],input[type=password]{
   border:1.5px solid rgba(28,27,46,.55);border-radius:12px;outline:none}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #7fd6b5;outline-offset:2px}
 
-/* 사진 보기 2×2 */
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+/* 팀 보기: 가로로 긴 썸네일이라 한 줄에 한 팀씩 */
+.grid{display:grid;grid-template-columns:1fr;gap:14px;margin:16px 0}
 .opt{position:relative;border-radius:14px;overflow:hidden;cursor:pointer;background:var(--soft);
   border:2px solid rgba(217,169,63,.55);box-shadow:0 4px 12px rgba(0,0,0,.15);transition:transform .12s,box-shadow .2s,border-color .2s}
-.opt img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#e9dfc6}
-.opt .lbl{padding:9px 6px;text-align:center;font-weight:700;word-break:keep-all}
+.opt img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#e9dfc6}
+.opt .lbl{min-height:50px;display:flex;align-items:center;justify-content:center;padding:8px 50px;text-align:center;font-weight:700;font-size:17px;word-break:keep-all}
 .opt.sel{border-color:var(--gold-mid);transform:translateY(-2px);
   box-shadow:0 0 0 3px var(--gold-hi),0 0 26px rgba(243,201,105,.85),0 8px 18px rgba(0,0,0,.25)}
 .opt.sel .lbl{background:linear-gradient(180deg,#fff0bf,#f3c969)}
-.opt.sel::after{content:'🏆';position:absolute;top:6px;left:6px;width:34px;height:34px;border-radius:50%;
+.opt.sel::after{content:'🏆';position:absolute;bottom:8px;left:8px;width:34px;height:34px;border-radius:50%;
   display:grid;place-items:center;font-size:18px;background:var(--cream);border:2px solid var(--gold-mid);
   box-shadow:0 2px 8px rgba(0,0,0,.3)}
-.zoom{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:17px;
+.zoom{position:absolute;bottom:7px;right:8px;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:17px;
   border:1.5px solid var(--gold-mid);background:rgba(7,20,40,.7);color:#fff}
 
 /* 금색 버튼: 금속 느낌 + 가끔 빛이 지나가요 */
@@ -131,7 +131,7 @@ button.primary:disabled::after{display:none}
 .bar:nth-child(1) .rank{background:linear-gradient(160deg,#fff4cc,#f3c969 40%,#c9922f);border-color:#fff1c4;box-shadow:0 0 14px rgba(243,201,105,.8)}
 .bar:nth-child(2) .rank{background:linear-gradient(160deg,#fff,#dfe5ee 45%,#a9b4c4)}
 .bar:nth-child(3) .rank{background:linear-gradient(160deg,#ffe2c4,#e0a36b 45%,#a8693a)}
-.bar img{width:58px;height:44px;object-fit:cover;border-radius:8px;border:1.5px solid var(--gold-mid)}
+.bar img{width:78px;height:44px;object-fit:cover;border-radius:8px;border:1.5px solid var(--gold-mid)}
 .bar .lbl{font-weight:700;margin-bottom:4px}
 .bar .track{flex:1;background:#fff;border:1.5px solid var(--gold);border-radius:9px;height:24px;overflow:hidden}
 .bar .fill{height:100%;background:linear-gradient(90deg,#c8323c,#f0646b);transition:width .5s}
