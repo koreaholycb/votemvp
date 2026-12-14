@@ -39,7 +39,7 @@
   .banner .s { font-size: clamp(18px, 3.2vh, 44px); color: #fff; margin-top: 1vh; }
 
   /* 결과 공개 */
-  .reveal { flex: 1; width: 100%; flex-direction: column; align-items: center; justify-content: center; min-height: 0; gap: 2.6vh; position: relative; }
+  .reveal { flex: 1; width: min(100%, 133vh); flex-direction: column; align-items: center; justify-content: center; min-height: 0; gap: 2.6vh; position: relative; }
   .reveal::before { content: ''; position: absolute; inset: -20% 0 0; pointer-events: none; z-index: 0;
     background:
       linear-gradient(#f3c969,#f3c969) 6% 4%/9px 16px no-repeat,linear-gradient(#fff1c4,#fff1c4) 18% 22%/8px 13px no-repeat,
@@ -51,17 +51,17 @@
     animation: confetti 6s linear infinite; }
   @keyframes confetti { from { transform: translateY(-12%); } to { transform: translateY(30%); } }
   .reveal > * { position: relative; z-index: 1; }
-  .winners { display: flex; gap: 3vw; justify-content: center; }
+  .winners { display: flex; gap: 3vh; justify-content: center; }
   .win { text-align: center; animation: pop .9s cubic-bezier(.2,1.4,.4,1) both; }
   @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   .win .badge1 { display: inline-block; font-size: clamp(26px, 5vh, 66px); font-weight: 700; color: var(--ink); padding: .4vh 2.4vw; border-radius: 99px; margin-bottom: 1.6vh;
     background: linear-gradient(160deg, #fff4cc 0%, #f3c969 40%, #c9922f 100%); border: 2px solid #fff1c4; box-shadow: 0 0 40px rgba(243,201,105,.8); }
-  .win img { display: block; height: 37vh; aspect-ratio: 16/9; object-fit: cover; border-radius: 16px; border: 4px solid var(--gold-mid); margin: 0 auto;
+  .win img { display: block; height: 34vh; aspect-ratio: 16/9; object-fit: cover; border-radius: 16px; border: 4px solid var(--gold-mid); margin: 0 auto;
     box-shadow: 0 0 0 8px rgba(7,20,40,.7), 0 0 0 10px rgba(243,201,105,.7), 0 0 90px rgba(243,201,105,.75); }
-  .winners.multi .win img { height: 30vh; }
+  .winners.multi .win img { height: 26vh; }
   .win .wn { margin-top: 2vh; font-size: clamp(26px, 4.6vh, 64px); font-weight: 700; color: var(--gold-mid); text-shadow: 0 0 22px rgba(243,201,105,.6); word-break: keep-all; }
   .win .wc { font-size: clamp(22px, 3.8vh, 52px); font-weight: 700; }
-  .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vw; width: min(94vw, 170vh); }
+  .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vh; width: min(94vw, 125vh); }
   .rrow { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "img rc" "rl rl"; align-items: center; gap: .8vh .8vw;
     background: rgba(255,250,240,.95); color: var(--ink); border: 1.5px solid var(--gold); border-radius: 14px; padding: 1.2vh 1vw; animation: pop .7s both; }
   .rrow img { grid-area: img; height: 6.5vh; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; border: 1.5px solid var(--gold-mid); }
@@ -77,11 +77,6 @@
   #qr2 img, #qr2 canvas { width: 11.5vh !important; height: auto !important; display: block; }
   .mini p { margin: .8vh 0 0; font-size: clamp(11px, 1.6vh, 20px); line-height: 1.3; text-align: center; color: var(--gold-hi); word-break: keep-all; }
   .net { position: fixed; bottom: 10px; right: 14px; z-index: 5; color: #ffb3b8; font-size: 14px; }
-  /* 4:3처럼 폭이 좁은 화면: 1등 사진을 조금 줄여 한 화면에 들어오게 */
-  @media (max-aspect-ratio: 3/2) {
-    .win img { height: 34vh; }
-    .winners.multi .win img { height: 26vh; }
-  }
   @media (prefers-reduced-motion: reduce) { .reveal::before, .win, .rrow { animation: none; } }
 </style>
 </head>
